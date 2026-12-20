@@ -31,3 +31,9 @@ FEATURES
 - History with saved graphic previews, REBUILD GRAPHIC, delete match and CSV export.
 - Headline font Anton (anton.ttf, SIL Open Font Licence, see anton-licence.txt).
 - Tip: turn off iPhone Settings -> Accessibility -> Touch -> Shake to Undo.
+
+
+VERSION 2 – GOAL EDITING AND NO PLAYER OF THE MATCH
+- Goal scorer stays highlighted on the assist step and can be changed before the assist is chosen.
+- Player of the Match list now has a 'No Player of the Match' option. The graphic then leaves out the gold card and moves the contributions up; History and CSV show 'None awarded'.
+- Cache bumped to river-matchday-v2.

@@ -57,14 +57,15 @@ function flushClock(){if(!m?.running||!m.lastTick)return;let now=Date.now(),delt
   // The coach controls every period whistle. Never auto-stop or clamp the clock:
   // period time may run over, while total elapsed and each player's time keep accumulating.
 }
-function renderLive(){if(!m)return;flushClock();saveLive();$('score-opponent').textContent=m.opponent.toUpperCase();$('score-for').textContent=m.score;$('score-against').textContent=m.against;$('clock').textContent=mmss(m.periodElapsed);$('period-label').textContent=m.format===2?(m.period===1?'FIRST HALF':'SECOND HALF'):['','FIRST QUARTER','SECOND QUARTER','THIRD QUARTER','FOURTH QUARTER'][m.period];$('match-state').textContent=m.status==='ended'?'FULL TIME':m.running?'LIVE':'PAUSED';$('clock-btn').textContent=m.running?'Ⅱ PAUSE':'▶ START CLOCK';$('clock-btn').disabled=m.status==='ended';$('next-period').classList.toggle('hidden',m.running||m.status==='ended'||!m.periodEnded);$('end-period').classList.toggle('hidden',m.status==='ended'||!!m.periodEnded);$('end-period').textContent=m.format===2?(m.period===1?'END FIRST HALF':'END FULL TIME'):['','END Q1','END HALF TIME','END Q3','END FULL TIME'][m.period];$('on-pitch').innerHTML=m.active.map(id=>`<div class="player on">${id===m.keeperId?'🧤 ':''}${esc(pname(id))}</div>`).join('');$('live-playing-time').innerHTML=data.roster.map(p=>`<div class="row event"><span>${p.id===m.keeperId?'🧤 ':''}${esc(p.name)}${m.active.includes(p.id)?' <span class="goldtext">• ON PITCH</span>':''}</span><b>${mmss(m.seconds[p.id]||0)}</b></div>`).join('');$('events').innerHTML=m.events.length?m.events.slice().reverse().map(e=>`<div class="event"><b>${esc(e.label)}</b><div class="muted">${mmss(e.time)} • ${esc(e.detail||'')}</div></div>`).join(''):'No events yet.';$('finish-box').classList.toggle('hidden',m.status!=='ended');if(m.status==='ended'){$('potm').innerHTML=data.roster.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}}
+function renderLive(){if(!m)return;flushClock();saveLive();$('score-opponent').textContent=m.opponent.toUpperCase();$('score-for').textContent=m.score;$('score-against').textContent=m.against;$('clock').textContent=mmss(m.periodElapsed);$('period-label').textContent=m.format===2?(m.period===1?'FIRST HALF':'SECOND HALF'):['','FIRST QUARTER','SECOND QUARTER','THIRD QUARTER','FOURTH QUARTER'][m.period];$('match-state').textContent=m.status==='ended'?'FULL TIME':m.running?'LIVE':'PAUSED';$('clock-btn').textContent=m.running?'Ⅱ PAUSE':'▶ START CLOCK';$('clock-btn').disabled=m.status==='ended';$('next-period').classList.toggle('hidden',m.running||m.status==='ended'||!m.periodEnded);$('end-period').classList.toggle('hidden',m.status==='ended'||!!m.periodEnded);$('end-period').textContent=m.format===2?(m.period===1?'END FIRST HALF':'END FULL TIME'):['','END Q1','END HALF TIME','END Q3','END FULL TIME'][m.period];$('on-pitch').innerHTML=m.active.map(id=>`<div class="player on">${id===m.keeperId?'🧤 ':''}${esc(pname(id))}</div>`).join('');$('live-playing-time').innerHTML=data.roster.map(p=>`<div class="row event"><span>${p.id===m.keeperId?'🧤 ':''}${esc(p.name)}${m.active.includes(p.id)?' <span class="goldtext">• ON PITCH</span>':''}</span><b>${mmss(m.seconds[p.id]||0)}</b></div>`).join('');$('events').innerHTML=m.events.length?m.events.slice().reverse().map(e=>`<div class="event"><b>${esc(e.label)}</b><div class="muted">${mmss(e.time)} • ${esc(e.detail||'')}</div></div>`).join(''):'No events yet.';$('finish-box').classList.toggle('hidden',m.status!=='ended');if(m.status==='ended'){$('potm').innerHTML=data.roster.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')+'<option value="NONE">No Player of the Match</option>'}}
 function startPause(){if(m.status==='ended')return;if(m.running){flushClock();m.running=false;m.lastTick=null;clearInterval(interval);interval=null}else{m.running=true;m.lastTick=Date.now();interval=setInterval(()=>{renderLive()},250)}renderLive()}
 $('clock-btn').onclick=startPause;
 $('end-period').onclick=()=>{if(!m||m.status==='ended'||m.periodEnded)return;flushClock();m.running=false;m.lastTick=null;clearInterval(interval);interval=null;m.periodEnded=true;if(m.period===periodCount())m.status='ended';renderLive()};
 $('next-period').onclick=()=>{flushClock();const periodReady=!!m.periodEnded;if(m.period<periodCount()&&periodReady){m.period++;m.periodElapsed=0;m.periodEnded=false;m.running=false;m.lastTick=null;renderLive()}};
 document.addEventListener('visibilitychange',()=>{if(m?.running){flushClock();renderLive()}});
 function addEvent(e){m.events.push({...e,time:m.totalElapsed,period:m.period});renderLive()}
-function goalModal(forUs){if(forUs){const fielders=[...m.active.filter(id=>id!==goalkeeperId()),goalkeeperId()];const buttons=fielders.map(id=>`<button class="player" data-scorer="${id}">${esc(pname(id))}</button>`).join('');showModal('RIVER GOAL',`<p class="tiny">Tap the scorer, or choose own goal.</p><div class="players"><button class="player" data-scorer="OWN">OWN GOAL</button>${buttons}</div><div id="assist-step" class="hidden" style="margin-top:18px"><div class="title">WHO PROVIDED THE ASSIST?</div><p class="tiny">Tap a player or None.</p><div class="players">${fielders.map(id=>`<button class="player" data-assist="${id}">${esc(pname(id))}</button>`).join('')}<button class="player" data-assist="NONE">NONE</button></div></div>`);$('modal-body').querySelectorAll('[data-scorer]').forEach(b=>b.onclick=()=>{modalAction={scorer:b.dataset.scorer,ownGoal:b.dataset.scorer==='OWN'};$('assist-step').classList.remove('hidden');$('modal-body').querySelectorAll('[data-scorer]').forEach(x=>x.disabled=true)});$('modal-body').querySelectorAll('[data-assist]').forEach(b=>b.onclick=()=>{if(!modalAction)return;let assister=b.dataset.assist==='NONE'?null:b.dataset.assist;m.score++;addEvent({type:'for',scorer:modalAction.ownGoal?null:modalAction.scorer,assister,ownGoal:modalAction.ownGoal,label:modalAction.ownGoal?'RIVER GOAL – OPPOSITION OWN GOAL':'RIVER GOAL – '+pname(modalAction.scorer),detail:assister?'Assist: '+pname(assister):'No assist'});modalAction=null;closeModal()})}else{showModal('OPPOSITION GOAL',`<p class="tiny">Record an opposition goal, or a River own goal conceded.</p><label class="tiny">OPPOSITION SCORER (OPTIONAL)</label><input id="opp-scorer" class="field" placeholder="Opponent player name"><button id="opp-goal-confirm" class="btn red full">CONFIRM OPPOSITION GOAL</button><button id="river-og-confirm" class="btn full" style="margin-top:8px">RIVER OWN GOAL CONCEDED</button>`);$('opp-goal-confirm').onclick=()=>{let scorer=$('opp-scorer').value.trim();m.against++;addEvent({type:'against',label:'OPPOSITION GOAL'+(scorer?' – '+scorer:''),detail:'Opponent scorer recorded'});closeModal()};$('river-og-confirm').onclick=()=>{m.against++;addEvent({type:'against',label:'OPPOSITION GOAL – RIVER OWN GOAL',detail:'Own goal conceded'});closeModal()}}}
+function hasPotm(v){return !!v&&v!=='NONE'}
+function goalModal(forUs){if(forUs){const fielders=[...m.active.filter(id=>id!==goalkeeperId()),goalkeeperId()];const buttons=fielders.map(id=>`<button class="player" data-scorer="${id}">${esc(pname(id))}</button>`).join('');showModal('RIVER GOAL',`<p class="tiny">Tap the scorer, or choose own goal. You can change your choice before picking the assist.</p><div class="players"><button class="player" data-scorer="OWN">OWN GOAL</button>${buttons}</div><div id="assist-step" class="hidden" style="margin-top:18px"><div class="title">WHO PROVIDED THE ASSIST?</div><p class="tiny">Tap a player or None.</p><div class="players">${fielders.map(id=>`<button class="player" data-assist="${id}">${esc(pname(id))}</button>`).join('')}<button class="player" data-assist="NONE">NONE</button></div></div>`);modalAction=null;$('modal-body').querySelectorAll('[data-scorer]').forEach(b=>b.onclick=()=>{modalAction={scorer:b.dataset.scorer,ownGoal:b.dataset.scorer==='OWN'};$('modal-body').querySelectorAll('[data-scorer]').forEach(x=>x.classList.toggle('sel',x===b));$('assist-step').classList.remove('hidden');$('assist-step').scrollIntoView({block:'nearest',behavior:'smooth'})});$('modal-body').querySelectorAll('[data-assist]').forEach(b=>b.onclick=()=>{if(!modalAction)return;let assister=b.dataset.assist==='NONE'?null:b.dataset.assist;m.score++;addEvent({type:'for',scorer:modalAction.ownGoal?null:modalAction.scorer,assister,ownGoal:modalAction.ownGoal,label:modalAction.ownGoal?'RIVER GOAL – OPPOSITION OWN GOAL':'RIVER GOAL – '+pname(modalAction.scorer),detail:assister?'Assist: '+pname(assister):'No assist'});modalAction=null;closeModal()})}else{showModal('OPPOSITION GOAL',`<p class="tiny">Record an opposition goal, or a River own goal conceded.</p><label class="tiny">OPPOSITION SCORER (OPTIONAL)</label><input id="opp-scorer" class="field" placeholder="Opponent player name"><button id="opp-goal-confirm" class="btn red full">CONFIRM OPPOSITION GOAL</button><button id="river-og-confirm" class="btn full" style="margin-top:8px">RIVER OWN GOAL CONCEDED</button>`);$('opp-goal-confirm').onclick=()=>{let scorer=$('opp-scorer').value.trim();m.against++;addEvent({type:'against',label:'OPPOSITION GOAL'+(scorer?' – '+scorer:''),detail:'Opponent scorer recorded'});closeModal()};$('river-og-confirm').onclick=()=>{m.against++;addEvent({type:'against',label:'OPPOSITION GOAL – RIVER OWN GOAL',detail:'Own goal conceded'});closeModal()}}}
 $('goal-for').onclick=()=>goalModal(true);$('goal-against').onclick=()=>goalModal(false);
 $('subs').onclick=()=>{
   let count=2,offs=[],ons=[];
@@ -107,7 +108,7 @@ $('subs').onclick=()=>{
   draw();
 };
 $('undo').onclick=()=>{if(!m.events.length)return;let e=m.events.pop();if(e.type==='for')m.score=Math.max(0,m.score-1);if(e.type==='against')m.against=Math.max(0,m.against-1);if(e.type==='sub'){m.active=e.before;m.keeperId=e.beforeKeeper||m.keeperId;}renderLive()};
-$('complete').onclick=async()=>{if(!m||m.status==='completed')return;try{m.potm=$('potm').value||data.roster[0]?.id||null;m.status='completed';m.running=false;clearInterval(interval);interval=null;data.history.unshift(JSON.parse(JSON.stringify(m)));save();if(data.history[0]?.matchId===m.matchId)clearLive();$('live').classList.add('hidden');$('postmatch').classList.remove('hidden');$('final-score').textContent=m.score+' – '+m.against;$('final-opponent').textContent='vs '+m.opponent+' • '+m.date;$('final-potm').textContent=pname(m.potm);try{await drawPoster();storeHistoryGraphic(0)}catch(err){console.error('Poster render failed',err);await drawPosterFallback();storeHistoryGraphic(0)}save();renderHistory()}catch(err){console.error('Complete match failed',err);save();alert('The match was saved if possible, but the summary screen failed. Your match is still in History. Please reload the app.')}};
+$('complete').onclick=async()=>{if(!m||m.status==='completed')return;try{m.potm=$('potm').value||data.roster[0]?.id||null;m.status='completed';m.running=false;clearInterval(interval);interval=null;data.history.unshift(JSON.parse(JSON.stringify(m)));save();if(data.history[0]?.matchId===m.matchId)clearLive();$('live').classList.add('hidden');$('postmatch').classList.remove('hidden');$('final-score').textContent=m.score+' – '+m.against;$('final-opponent').textContent='vs '+m.opponent+' • '+m.date;$('final-potm').textContent=hasPotm(m.potm)?pname(m.potm):'None awarded';try{await drawPoster();storeHistoryGraphic(0)}catch(err){console.error('Poster render failed',err);await drawPosterFallback();storeHistoryGraphic(0)}save();renderHistory()}catch(err){console.error('Complete match failed',err);save();alert('The match was saved if possible, but the summary screen failed. Your match is still in History. Please reload the app.')}};
 // ---- Full-time match graphic (River) ----
 const HEAD='"RiverDisplay","Avenir Next Condensed","Arial Narrow",sans-serif';
 const BODY='"Avenir Next Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif';
@@ -128,9 +129,10 @@ async function drawPoster(){
   const entries=[...stats.values()].sort((a,b)=>b.goals-a.goals||b.assists-a.assists||a.name.localeCompare(b.name));
 
   // Height grows with the list, so every contributor is always shown.
-  const W=1080,n=entries.length,rowH=n>8?70:80,listTop=1056;
+  const awarded=hasPotm(match.potm),dy=awarded?0:-230;
+  const W=1080,n=entries.length,rowH=n>8?70:80,listTop=1056+dy;
   const listH=Math.max(n*rowH,120);
-  const H=Math.max(1350,listTop+listH+110);
+  const H=Math.max(1350+dy,listTop+listH+110);
   const c=$('poster'),x=c.getContext('2d');
   c.width=W;c.height=H;
 
@@ -202,7 +204,8 @@ async function drawPoster(){
   }else text(opp,788,715,{size:42,min:26,max:390,align:'center',space:1});
   x.restore();
 
-  // Gold Player of the Match card.
+  // Gold Player of the Match card (left out when no one is awarded it).
+  if(awarded){
   const py=772,potmName=String(match.potm?pname(match.potm):'—').toUpperCase();
   x.save();x.shadowColor='rgba(217,180,91,.45)';x.shadowBlur=30;
   shape(cut(56,py,968,204,42),gradient(56,py,1024,py+204,'#a57c2c','#f9e7a9','#d7b055','#f4dc92','#9c7427'));
@@ -213,14 +216,15 @@ async function drawPoster(){
   shape(cut(68,py+12,944,180,34),null,'rgba(11,9,11,.65)',2);
   text('★  PLAYER OF THE MATCH',106,py+62,{size:30,max:640,font:BODY,weight:'800',color:INK,space:4});
   text(potmName,104,py+165,{size:92,min:40,max:850,color:INK,italic:true,space:2});
+  }
 
   // Contributions: one row per scorer or assister.
-  text('MATCH CONTRIBUTIONS',76,1034,{size:40,max:620,italic:true,space:2});
-  text('GOALS',808,1032,{size:24,font:BODY,weight:'800',color:GOLD_LIGHT,align:'center',space:2});
-  text('ASSISTS',944,1032,{size:24,font:BODY,weight:'800',color:GOLD_LIGHT,align:'center',space:2});
-  x.fillStyle=goldFill(56,1024);x.fillRect(56,1048,968,4);
+  text('MATCH CONTRIBUTIONS',76,1034+dy,{size:40,max:620,italic:true,space:2});
+  text('GOALS',808,1032+dy,{size:24,font:BODY,weight:'800',color:GOLD_LIGHT,align:'center',space:2});
+  text('ASSISTS',944,1032+dy,{size:24,font:BODY,weight:'800',color:GOLD_LIGHT,align:'center',space:2});
+  x.fillStyle=goldFill(56,1024);x.fillRect(56,1048+dy,968,4);
   entries.forEach((p,i)=>{
-    const y=listTop+6+i*rowH,h=rowH-10,best=p.id===String(match.potm),base=y+h/2;
+    const y=listTop+6+i*rowH,h=rowH-10,best=awarded&&p.id===String(match.potm),base=y+h/2;
     shape(cut(56,y,968,h,18),best?gradient(56,0,1024,0,'rgba(217,180,91,.38)','rgba(20,16,19,.94)'):'rgba(20,16,19,.94)',best?GOLD:'rgba(217,180,91,.28)',2);
     shape([[76,y],[160,y],[142,y+h],[58,y+h]],best?goldFill(58,160):RED);
     text(i+1,109,base+13,{size:36,color:best?INK:WHITE,align:'center',italic:true});
@@ -255,7 +259,7 @@ function renderHistory(){
   $('history').innerHTML=data.history.length?data.history.map((h,i)=>`
     <div class="event">
       <div class="row"><b>vs ${esc(h.opponent)}</b><b>${h.score} – ${h.against}</b></div>
-      <div class="muted">${esc(h.date)} • POTM: ${esc(historyName(h,h.potm))} • ${h.format===2?'2 × 20':'4 × 10'}</div>
+      <div class="muted">${esc(h.date)} • POTM: ${hasPotm(h.potm)?esc(historyName(h,h.potm)):'None awarded'} • ${h.format===2?'2 × 20':'4 × 10'}</div>
       <div class="muted">${(h.events||[]).filter(e=>e.type==='for').map(e=>esc(e.label)+(e.assister?' ('+esc(historyName(h,e.assister))+' assist)':'')).join(' · ')}</div>
       ${h.graphicData?`<img src="${h.graphicData}" alt="Saved River match graphic" style="display:block;width:100%;max-height:210px;object-fit:contain;margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#08080c">`:'<div class="muted" style="margin-top:8px">No saved graphic yet.</div>'}
       <div class="muted" style="margin-top:5px">${h.graphicData?'GRAPHIC SAVED IN MATCH HISTORY':'REBUILD TO CREATE GRAPHIC'}</div>
@@ -269,14 +273,14 @@ function renderHistory(){
     const index=Number(b.dataset.rebuildHistory),fixture=data.history[index];if(!fixture)return;
     m=JSON.parse(JSON.stringify(fixture));if(!m.playerNames)m.playerNames=Object.fromEntries(data.roster.map(p=>[String(p.id),p.name]));
     $('setup').classList.add('hidden');$('live').classList.add('hidden');$('postmatch').classList.remove('hidden');
-    $('final-score').textContent=m.score+' – '+m.against;$('final-opponent').textContent='vs '+m.opponent+' • '+m.date;$('final-potm').textContent=pname(m.potm);
+    $('final-score').textContent=m.score+' – '+m.against;$('final-opponent').textContent='vs '+m.opponent+' • '+m.date;$('final-potm').textContent=hasPotm(m.potm)?pname(m.potm):'None awarded';
     document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view==='match'));
     ['match','squad','history'].forEach(v=>$(v+'-view').classList.toggle('hidden',v!=='match'));window.scrollTo(0,0);
     try{await drawPoster();storeHistoryGraphic(index);save();renderHistory()}catch(err){console.error('Historical graphic rebuild failed',err);alert('Could not rebuild this graphic. The original match data remains in History.')}
   });
   $('history').querySelectorAll('[data-delete-history]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.deleteHistory),fixture=data.history[i];if(!fixture)return;if(!confirm(`Delete the ${fixture.opponent} match (${fixture.score}–${fixture.against}) from history? This cannot be undone.`))return;data.history.splice(i,1);save();renderHistory()});
 }
-$('export').onclick=()=>{let rows=[['Date','Opponent','River','Opponent score','POTM','Player','Minutes','Goals','Assists']];data.history.forEach(h=>data.roster.forEach(p=>rows.push([h.date,h.opponent,h.score,h.against,pname(h.potm),p.name,Math.round((h.seconds[p.id]||0)/60),h.events.filter(e=>e.type==='for'&&e.scorer===p.id).length,h.events.filter(e=>e.type==='for'&&e.assister===p.id).length])));let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='River-match-history.csv';a.click();URL.revokeObjectURL(a.href)};
+$('export').onclick=()=>{let rows=[['Date','Opponent','River','Opponent score','POTM','Player','Minutes','Goals','Assists']];data.history.forEach(h=>data.roster.forEach(p=>rows.push([h.date,h.opponent,h.score,h.against,hasPotm(h.potm)?pname(h.potm):'None',p.name,Math.round((h.seconds[p.id]||0)/60),h.events.filter(e=>e.type==='for'&&e.scorer===p.id).length,h.events.filter(e=>e.type==='for'&&e.assister===p.id).length])));let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='River-match-history.csv';a.click();URL.revokeObjectURL(a.href)};
 // ---- Live match autosave: survives a crash, restart or closed app ----
 const LIVE_KEY='river-matchday-live-v1';
 function saveLive(){

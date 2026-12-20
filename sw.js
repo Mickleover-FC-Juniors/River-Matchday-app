@@ -1,4 +1,4 @@
-const CACHE='river-matchday-v1';
+const CACHE='river-matchday-v2';
 const FILES=['./','./index.html','./app.js','./manifest.webmanifest','./river-badge.jpg','./anton.ttf','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
